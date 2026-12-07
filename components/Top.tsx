@@ -4,8 +4,10 @@ import { KRONA_TITLE_FONT_WEIGHT } from '@/lib/kronaTypography';
 
 import * as React from 'react';
 import { Sheet, Box, IconButton, Tooltip, Typography } from '@mui/joy';
+import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { ChevronLeft, Bell } from 'lucide-react';
+import Logo from '@/components/Logo';
 import NavBarTimer from '@/components/NavBarTimer';
 import NavBarTimerCenter from '@/components/NavBarTimerCenter';
 import UserAccountControls from '@/components/UserAccountControls';
@@ -160,6 +162,15 @@ export default function Top({
 							justifySelf: 'start',
 						}}
 					>
+						{/* Phone only (CSS): the side rail and its logo are hidden there. */}
+						<Link
+							href={workspaceMode === 'team' ? '/team' : '/'}
+							className="krona-mobile-top-logo"
+							aria-label="Krona home"
+							data-tour="dashboard-logo"
+						>
+							<Logo width={30} height={30} variant="app" />
+						</Link>
 						{renderBackButton()}
 						{showCompactTitle ? (
 							<Typography

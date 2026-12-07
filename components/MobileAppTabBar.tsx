@@ -15,51 +15,22 @@ import {
 	KRONA_TEAM_MOBILE_BOTTOM_TABS,
 	KRONA_TEAM_MOBILE_MORE_ITEMS,
 } from '@/lib/teams/nav';
-import { useKronaLayoutMode } from '@/components/KronaLayoutModeProvider';
 import { useTeamMode } from '@/components/teams/TeamModeContext';
-import { kronaActionDrawerSx, kronaNavBarSx } from '@/lib/kronaStyles';
+import { kronaActionDrawerSx } from '@/lib/kronaStyles';
 
 function isTabActive(pathname: string, path: string): boolean {
 	if (path === '/' || path === '/team') return pathname === path;
 	return pathname === path || pathname.startsWith(`${path}/`);
 }
 
-const mobileTabLabelSx = (active: boolean) => ({
-	fontSize: 11,
-	fontWeight: active ? 700 : 600,
-	lineHeight: 1.1,
-	textAlign: 'center' as const,
-	color: active
-		? 'var(--krona-accent)'
-		: 'color-mix(in srgb, var(--krona-accent) 42%, var(--krona-text-muted))',
-});
-
-const mobileTabItemSx = (active: boolean) => ({
-	position: 'relative' as const,
-	display: 'flex',
-	flexDirection: 'column' as const,
-	alignItems: 'center',
-	justifyContent: 'center',
-	gap: 0.75,
-	minHeight: 57,
-	borderRadius: '16px',
-	textDecoration: 'none',
-	color: active
-		? 'var(--krona-accent)'
-		: 'color-mix(in srgb, var(--krona-accent) 42%, var(--krona-text-muted))',
-	background: active
-		? 'color-mix(in srgb, var(--krona-accent) 14%, transparent)'
-		: 'transparent',
-	transition: 'background-color 0.15s ease, color 0.15s ease',
-});
-
 const MIN_EXPANDED_TAB_WIDTH_PX = 108;
 
 export default function MobileAppTabBar() {
 	const pathname = usePathname();
 	const router = useRouter();
-	const { isMobileNav } = useKronaLayoutMode();
 	const { mode } = useTeamMode();
+	const gradientId = `tab-gradient-${React.useId().replace(/:/g, '')}`;
+	const iconStroke = `url(#${gradientId})`;
 	const bottomTabs =
 		mode === 'team'
 			? KRONA_TEAM_MOBILE_BOTTOM_TABS
@@ -123,93 +94,84 @@ export default function MobileAppTabBar() {
 	);
 	const drawerOpen = needsMoreTab && moreOpen;
 
-	if (!isMobileNav) {
-		return null;
-	}
-
+	/* Shown only at phone widths via `.krona-mobile-tab-bar` in globals.css,
+	   so the server render already matches the viewport (no flash). */
 	return (
-		<>
-			<Box
-				ref={navRef}
-				component="nav"
-				aria-label="App navigation"
-				sx={{
-					display: 'flex',
-					position: 'fixed',
-					left: 0,
-					right: 'var(--krona-ai-panel-width, 0px)',
-					bottom: 0,
-					zIndex: 1250,
-					boxSizing: 'border-box',
-					px: '16px',
-					pt: '12px',
-					pb: 'calc(12px + env(safe-area-inset-bottom, 0px))',
-					borderRadius: '20px 20px 0 0',
-					overflow: 'hidden',
-					transition:
-						'var(--krona-ai-resize-transition, right 0.36s cubic-bezier(0.22, 1, 0.36, 1))',
-					...kronaNavBarSx,
-					borderTop: '1px solid var(--krona-surface-border)',
-					borderBottom: 'none',
-					background: 'var(--krona-widget-bg)',
-				}}
-			>
-				<Box
-					sx={{
-						display: 'grid',
+		<div className="krona-mobile-tab-bar">
+			{/* Styled like the side rail (`.krona-mobile-tab-nav` / `.krona-mobile-tab`
+			    in globals.css): same surface, icons, glow and gradient marker. */}
+			<nav ref={navRef} aria-label="App navigation" className="krona-mobile-tab-nav">
+				<svg
+					width="0"
+					height="0"
+					aria-hidden="true"
+					className="krona-rail-gradient-defs"
+				>
+					<defs>
+						<linearGradient
+							id={gradientId}
+							gradientUnits="userSpaceOnUse"
+							x1="2"
+							y1="22"
+							x2="22"
+							y2="2"
+						>
+							<stop offset="0%" stopColor="var(--krona-accent-stop-0)" />
+							<stop offset="34%" stopColor="var(--krona-accent-stop-34)" />
+							<stop offset="68%" stopColor="var(--krona-accent-stop-68)" />
+							<stop offset="100%" stopColor="var(--krona-accent-stop-100)" />
+						</linearGradient>
+					</defs>
+				</svg>
+				<div
+					className="krona-mobile-tab-grid"
+					style={{
 						gridTemplateColumns: `repeat(${visibleTabs.length + (needsMoreTab ? 1 : 0)}, minmax(0, 1fr))`,
-						gap: 0.25,
-						width: '100%',
 					}}
 				>
 					{visibleTabs.map(({ path, label, icon: Icon }) => {
 						const active = isTabActive(pathname, path);
 						return (
-							<Box
+							<Link
 								key={path}
-								component={Link}
 								href={path}
+								className="krona-mobile-tab"
 								aria-current={active ? 'page' : undefined}
-								aria-label={label}
-								sx={mobileTabItemSx(active)}
+								data-active={active}
 							>
-								<Icon size={22} strokeWidth={active ? 2.25 : 2} aria-hidden />
-								<Typography level="body-xs" sx={mobileTabLabelSx(active)}>
-									{label}
-								</Typography>
-							</Box>
+								<Icon
+									size={22}
+									stroke={active ? iconStroke : 'currentColor'}
+									strokeWidth={1.8}
+									aria-hidden="true"
+								/>
+								<span className="krona-mobile-tab-label">{label}</span>
+							</Link>
 						);
 					})}
 
 					{needsMoreTab ? (
-						<Box
-							component="button"
+						<button
 							type="button"
+							className="krona-mobile-tab"
 							aria-expanded={moreOpen}
 							aria-haspopup="dialog"
+							data-active={moreActive || moreOpen}
 							onClick={() => setMoreOpen(true)}
-							sx={{
-								...mobileTabItemSx(moreActive || moreOpen),
-								border: 'none',
-								cursor: 'pointer',
-								fontFamily: 'inherit',
-							}}
 						>
 							<KRONA_MOBILE_MORE_TAB.icon
 								size={22}
-								strokeWidth={moreActive || moreOpen ? 2.25 : 2}
-								aria-hidden
+								stroke={moreActive || moreOpen ? iconStroke : 'currentColor'}
+								strokeWidth={1.8}
+								aria-hidden="true"
 							/>
-							<Typography
-								level="body-xs"
-								sx={mobileTabLabelSx(moreActive || moreOpen)}
-							>
+							<span className="krona-mobile-tab-label">
 								{KRONA_MOBILE_MORE_TAB.label}
-							</Typography>
-						</Box>
+							</span>
+						</button>
 					) : null}
-				</Box>
-			</Box>
+				</div>
+			</nav>
 
 			{drawerOpen ? (
 				<Box
@@ -242,7 +204,9 @@ export default function MobileAppTabBar() {
 					pt: 1.5,
 					px: 2,
 					transform: drawerOpen ? 'translateY(0)' : 'translateY(100%)',
-					transition: 'transform 0.28s ease',
+					/* Hidden once closed so its links leave the tab order. */
+					visibility: drawerOpen ? 'visible' : 'hidden',
+					transition: `transform 0.28s ease, visibility 0s linear ${drawerOpen ? '0s' : '0.28s'}`,
 					...kronaActionDrawerSx,
 				}}
 			>
@@ -329,6 +293,6 @@ export default function MobileAppTabBar() {
 					✕
 				</IconButton>
 			</Sheet>
-		</>
+		</div>
 	);
 }

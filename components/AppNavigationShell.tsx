@@ -17,6 +17,7 @@ import {
 import { Tooltip } from '@mui/joy';
 import Logo from '@/components/Logo';
 import { KronaLayoutModeProvider } from '@/components/KronaLayoutModeProvider';
+import MobileAppTabBar from '@/components/MobileAppTabBar';
 import { useTeamMode } from '@/components/teams/TeamModeContext';
 import {
 	getKronaTheme,
@@ -156,6 +157,7 @@ export default function AppNavigationShell({
 			<div ref={contentRef} className="krona-app-content">
 				{children}
 			</div>
+			<MobileAppTabBar />
 		</KronaLayoutModeProvider>
 	);
 }
